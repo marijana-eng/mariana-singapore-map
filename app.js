@@ -139,7 +139,7 @@ const back=()=>{if(depth>0&&history.length>1){depth-=2;history.back()}else go(ta
 
 /* ---------- bottom sheet ---------- */
 const sh=$('#sheet');let H0=0,Y=[0,0,0],at=1,y=0;
-function measure(){const r=sh.offsetHeight;H0=r;const tb=62+(parseFloat(getComputedStyle($('#nav')).paddingBottom)||0);Y=[0,Math.max(0,r-innerHeight*.52),Math.max(0,r-tb-(document.body.dataset.page==='ask'?150:86))]}
+function measure(){const dr=sh.classList.contains('drag');sh.classList.add('drag');const r=sh.offsetHeight;if(!dr)sh.classList.remove('drag');H0=r;const tb=62+(parseFloat(getComputedStyle($('#nav')).paddingBottom)||0);Y=[0,Math.max(0,r-innerHeight*.52),Math.max(0,r-tb-(document.body.dataset.page==='ask'?150:86))]}
 function snap(i){at=i;document.body.dataset.at=i;y=Y[i];if(wide.matches){sh.style.transform='';root.style.removeProperty('--pk');return}sh.style.transform=`translateY(${y}px)`;root.style.setProperty('--pk',Math.min(H0-y,innerHeight*.52)+4+'px');sh.dataset.at=i}
 const sheetPx=()=>wide.matches?0:Math.min(H0-Y[at],innerHeight*.55);
 {let s=null;const v=$('#view');
@@ -152,7 +152,13 @@ sh.addEventListener('touchend',up);sh.addEventListener('touchcancel',up);
 $('#grab').onclick=()=>snap(at===0?1:at===1?0:1);
 v.addEventListener('focusin',e=>{if(!wide.matches&&at===2&&e.target.matches(':focus-visible'))snap(0)})}
 addEventListener('resize',()=>{measure();snap(at)});
-if(window.visualViewport)visualViewport.addEventListener('resize',()=>{const k=innerHeight-visualViewport.height;root.style.setProperty('--kb',k>120&&!wide.matches?k-$('#nav').offsetHeight+'px':'0px')});
+// Phone keyboard: iOS slides the page up under it, so the chat is laid out inside the part of the screen that is really visible
+{const vv=window.visualViewport,msg=$('#msg');let on=false;
+const kbd=()=>{if(!vv)return;const now=!wide.matches&&document.activeElement===msg&&innerHeight-vv.height>120;
+  if(now){root.style.setProperty('--vt',vv.offsetTop+'px');root.style.setProperty('--vh',vv.height+'px')}
+  if(now!==on){on=now;document.body.classList.toggle('kbd',on);if(on){at=0;if(chat.length)end();else $('#view').scrollTop=0}else{measure();snap(at)}}};
+if(vv){vv.addEventListener('resize',kbd);vv.addEventListener('scroll',kbd)}
+msg.addEventListener('focus',()=>{if(!wide.matches)snap(0);[60,250,450,800].forEach(t=>setTimeout(kbd,t))});msg.addEventListener('blur',()=>setTimeout(kbd,60))}
 
 /* ---------- map ---------- */
 const dark=()=>root.dataset.t==='dark'||!root.dataset.t&&root.dataset.theme==='dark';
