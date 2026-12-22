@@ -9,7 +9,7 @@ Live: https://mariana-singapore-map.vercel.app
 - Vector map with photo pins, clusters, 3D buildings, dark mode and live location
 - Places grouped by area, by time of day or by distance
 - Eight ready-made day routes, plus your own days that you can share as a link
-- Ask: a built-in guide in English and Serbian, no AI account needed. Visitors can also continue in their own Claude or ChatGPT, or use their own Claude API key, which stays in their browser
+- Ask: a built-in guide, no AI account needed. Visitors can also continue in their own Claude or ChatGPT, or use their own Claude API key, which stays in their browser
 - Reserve: prepares the date, time, people and message. The place confirms the booking
 
 ## Run it

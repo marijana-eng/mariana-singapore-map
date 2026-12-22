@@ -4,8 +4,8 @@ const norm=s=>String(s).toLowerCase().replace(/đ/g,'dj').normalize('NFD').repla
 const M=[['party',/part(y|i)|klub|club(?! street)|dance|\bples|izla[zs]|wild|\blud|provod/],['chill',/chill|relax|opust|\bmir(n|a)|lagan|calm|quiet|slow|umor|tired|odmor|lenj|lazy|tuzn|\bsad\b|stress/],['romantic',/romant|\bdate\b|dejt|sastan|anniver|godisnjic|ljubav|partner|deck/],['view',/view|pogled|rooftop|\bkrov|skyline|sunset|zalaz/],['cocktails',/cocktail|koktel|drink|\bpic[ea]|\bbar(s|a|ova|ovi)?\b|speakeasy|\bgin\b|martini/],['wine',/\bwine|\bvin(o|a|sk)/],['music',/music|muzik|jazz|dzez|\bdj\b|hip.?hop|techno|tehno|vinyl/],['hidden',/hidden|skriven|secret|tajn|speakeasy|dosad|bored|unusual|neobic/],['culture',/cultur|kultur|temple|hram|muse[u]|muzej|histor|istorij|umetn|\bart\b|mural/],['nature',/nature|prirod|\bpark|garden|bast|green|zelen/],['water',/beach|plaz|\bpool|bazen|swim|kupa|\bmore\b(?! place| option)|\bsea\b/],['spa',/\bspa\b|sauna|massage|masaz|wellness|recover|umor|tired/],['fun',/\bfun|zabav|adventur|avantur|aktivnost|activit|\bcool|\bkul\b|crazy|dosad|bored|srec|happy|energ/],['cheap',/cheap|jeftin|budget|free|besplat|povoljn/],['local',/local|lokaln|hawker|authentic|autentic|street food|tradic/],['sweet',/sweet|slatk|dessert|desert|sladoled|ice cream|cake|kolac|cookie|matcha/],['coffee',/coffee|\bkaf[aeiu]|cafe|brunch|breakfast|dorucak/],['rain',/rain|\bkis[aeiu]|indoor|unutra/],['photo',/photo|slikanj|fotk|instagram|slikam/],['italian',/ital|pasta|pizza|pica\b/],['asian',/asian|azij|chinese|kines|thai|tajland|ramen|noodle|nudl|rice|pirin|curry|kari|dumpling/],['meat',/steak|\bmes[oa]|burger|meat|bbq/],['spicy',/spicy|ljut|mala\b/],['fancy',/fancy|luks|luxur|elegan|fine dining|chic|sik\b/]];
 const FOOD=/food|\bhran|eat|\bjed|jesti|gladn|hungry|dinner|vecer[aue]\b|lunch|ruc(ak|k)|restor|restaurant|breakfast|dorucak|brunch/;
 const ACT=/aktivnost|activit|things to do|sta da radim|what to do|sight|znamenit|obid/;
-const TAGS={party:['good for a party','za provod'],chill:['easy and relaxed','opušteno'],romantic:['nice for a date','lepo za dejt'],view:['has a view','ima pogled'],cocktails:['good cocktails','dobri kokteli'],wine:['wine','vino'],music:['music matters here','muzika je u fokusu'],hidden:['a bit hidden','malo skriveno'],culture:['culture','kultura'],nature:['green and outdoors','zelenilo i napolju'],water:['pool or beach','bazen ili plaža'],spa:['spa and recovery','spa i odmor'],fun:['something fun to do','zabavna aktivnost'],cheap:['easy on the budget','povoljno'],local:['local classic','lokalni klasik'],sweet:['something sweet','nešto slatko'],coffee:['good for coffee','za kafu'],rain:['works in the rain','može i po kiši'],photo:['great for photos','super za slike'],italian:['Italian','italijansko'],asian:['Asian food','azijska kuhinja'],meat:['for meat lovers','za ljubitelje mesa'],spicy:['spicy','ljuto'],fancy:['a dressier place','elegantnije']};
-const W={b:['breakfast','doručak'],m:['morning','jutro'],l:['lunch','ručak'],a:['afternoon','popodne'],s:['sunset','zalazak sunca'],d:['dinner','večera'],n:['drinks','piće'],x:['late night','kasno uveče']};
+const TAGS={party:['good for a party'],chill:['easy and relaxed'],romantic:['nice for a date'],view:['has a view'],cocktails:['good cocktails'],wine:['wine'],music:['music matters here'],hidden:['a bit hidden'],culture:['culture'],nature:['green and outdoors'],water:['pool or beach'],spa:['spa and recovery'],fun:['something fun to do'],cheap:['easy on the budget'],local:['local classic'],sweet:['something sweet'],coffee:['good for coffee'],rain:['works in the rain'],photo:['great for photos'],italian:['Italian'],asian:['Asian food'],meat:['for meat lovers'],spicy:['spicy'],fancy:['a dressier place']};
+const W={b:['breakfast'],m:['morning'],l:['lunch'],a:['afternoon'],s:['sunset'],d:['dinner'],n:['drinks'],x:['late night']};
 const T0={b:'09:30',m:'10:30',l:'13:00',a:'15:30',s:'18:15',d:'19:45',n:'21:30',x:'23:30'};
 const slot=h=>h<5?'x':h<10?'b':h<12?'m':h<15?'l':h<17.5?'a':h<19?'s':h<21?'d':h<23?'n':'x';
 const sgNow=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Singapore',hour:'numeric',minute:'numeric',hour12:false}).format(new Date()).split(':');return p[0]%24+p[1]/60};
@@ -25,7 +25,7 @@ function parse(text,prev){
   if(q.more){const o={...prev,sr:q.sr||prev.sr&&t.split(' ').length<4,more:true,text};if(q.tags.length)o.tags=q.tags;return o}
   return q}
 function suggest(text,ctx){ // ctx:{places,hoods,been,saved,me,shown,prev}
-  const q=parse(text,ctx.prev),L=q.sr?1:0,now=sgNow();
+  const q=parse(text,ctx.prev),now=sgNow();
   const at=!q.slots&&!q.tomorrow&&!q.day&&!q.act?slot(now):'';
   let pool=ctx.places.filter(p=>!p.closed&&!ctx.been.has(p.id)&&!(q.more&&ctx.shown.has(p.id))&&(p.hood!=='bintan'||q.hoods.includes('bintan')||/ferr|trajekt|ostrv|island/.test(norm(text))));
   if(q.hoods.length){const h=pool.filter(p=>q.hoods.includes(p.hood));if(h.length)pool=h}
@@ -34,7 +34,7 @@ function suggest(text,ctx){ // ctx:{places,hoods,been,saved,me,shown,prev}
   const words=norm(text).split(/[^a-z]+/).filter(w=>w.length>3&&!STOP.test(w)).map(w=>w.length>6?w.slice(0,-2):w);
   const hit=p=>{const t=norm(p.name+' '+p.description);return words.filter(w=>t.includes(w)).length};
   const base=p=>{let s=Math.random()*1.1+Math.min(2,hit(p))*3;if(q.food&&!q.tags.includes('sweet')&&!q.slots&&p.tags.includes('sweet'))s-=3;for(const t of q.tags)if(p.tags.includes(t))s+=3;if(q.food)s+=p.category[0]==='R'?3:-4;if(ctx.saved.has(p.id))s+=.8;if(p.image)s+=.5;if(ctx.me)s-=Math.min(6,km(ctx.me,p))*(q.near?1.6:.25);return s};
-  const why=(p,sl)=>{const a=q.tags.filter(t=>p.tags.includes(t)).slice(0,2);if(!a.length)a.push(...p.tags.slice(0,2));const o=a.map(t=>TAGS[t][L]);if(ctx.me&&km(ctx.me,p)<8)o.push(km(ctx.me,p).toFixed(1)+' km');const s=o.join(', ');return s?s[0].toUpperCase()+s.slice(1):W[sl||p.when[0]][L]};
+  const why=(p,sl)=>{const a=q.tags.filter(t=>p.tags.includes(t)).slice(0,2);if(!a.length)a.push(...p.tags.slice(0,2));const o=a.map(t=>TAGS[t][0]);if(ctx.me&&km(ctx.me,p)<8)o.push(km(ctx.me,p).toFixed(1)+' km');const s=o.join(', ');return s?s[0].toUpperCase()+s.slice(1):W[sl||p.when[0]][0]};
   if(q.day||q.tomorrow&&(q.n>1||q.act)){
     const n=q.n||(q.act?3:5),act=q.act||q.n&&q.n<4&&!q.food;
     const seq=q.food&&!q.act?{1:'l',2:'ld',3:'bld',4:'blad',5:'bladn'}[Math.min(n,5)]:act?{1:'m',2:'ms',3:'mas',4:'masn',5:'mlasn'}[Math.min(n,5)]:{1:'a',2:'ad',3:'mld',4:'mlad',5:'bmlsd',6:'bmlasd',7:'bmlasdn'}[Math.min(n,7)];
@@ -49,17 +49,17 @@ function suggest(text,ctx){ // ctx:{places,hoods,been,saved,me,shown,prev}
       if(used.length&&(!best||used.length>best.u.length||used.length===best.u.length&&sc>best.sc))best={u:used,sc,s:used.map(p=>p._s)}}
     if(best){const plan=best.u.map((p,i)=>({time:T0[best.s[i]],id:p.id,why:why(p,best.s[i])}));
       const hs=[...new Set(best.u.map(p=>ctx.hoods[p.hood]))].slice(0,3).join(', ');
-      return{q,reply:L?`Evo plana za ${q.tomorrow?'sutra':'ceo dan'}: ${plan.length} ${plan.length<5&&plan.length>1?'mesta':plan.length===1?'mesto':'mesta'}, ${hs}. Na mapi su obeležena redom. Proveri radno vreme pre polaska.`:`Here’s ${q.tomorrow?'tomorrow':'your day'}: ${plan.length} stop${plan.length>1?'s':''} around ${hs}, numbered on the map. Check opening hours before you go.`,places:[],plan}}}
+      return{q,reply:`Here’s ${q.tomorrow?'tomorrow':'your day'}: ${plan.length} stop${plan.length>1?'s':''} around ${hs}, numbered on the map. Check opening hours before you go.`,places:[],plan}}}
   const want=q.slots||at,n=Math.min(q.n||3,8);
   const fit=pool.filter(p=>hit(p)||q.tags.some(t=>p.tags.includes(t)));if(fit.length&&!q.food)pool=fit;
   const r=pool.map(p=>[p,base(p)+([...want].some(s=>p.when.includes(s))?(q.slots?2.6:1):q.slots?-4:-.6)+(drink&&!'BC'.includes(p.category[0])?-3:0)]).sort((a,b)=>b[1]-a[1]);
   const pick=[],free=!q.tags.length&&!q.food;
   for(const [p] of r){if(pick.length>=n)break;if(free&&pick.some(x=>x.category===p.category)&&n<=6)continue;pick.push(p)}
   const known=q.tags.length||q.food||q.hoods.length||q.slots||q.near||q.act;
-  const wl=/veceras|tonight|evening|uvece/.test(norm(text))?(L?'večeras':'tonight'):W[(want||'a')[0]][L];
-  const reply=!pick.length?(L?'Nemam više mesta koja se uklapaju. Probaj drugo raspoloženje ili kraj.':'I’ve run out of matching places. Try another mood or area.')
-   :known?(L?`Ovo se najbolje uklapa${q.slots?` (${wl})`:''}. Sve je na mapi.`:`These fit best${q.slots?wl==='tonight'?' tonight':` for ${wl==='drinks'?'a drink':wl}`:''}. They’re on the map.`)+(q.near&&!ctx.me?(L?' Uključi lokaciju, pa će ići po blizini.':' Turn on your location and I can sort by distance.'):'')
-   :(L?`Nisam sigurna šta ti se radi, pa je izbor po dobu dana (${wl}). Reci mi raspoloženje, kraj ili šta ti se jede.`:`I’m not sure what you’re after, so I went by time of day (${wl}). Tell me a mood, an area or what you feel like eating.`);
+  const wl=/veceras|tonight|evening|uvece/.test(norm(text))?('tonight'):W[(want||'a')[0]][0];
+  const reply=!pick.length?('I’ve run out of matching places. Try another mood or area.')
+   :known?(`These fit best${q.slots?wl==='tonight'?' tonight':` for ${wl==='drinks'?'a drink':wl}`:''}. They’re on the map.`)+(q.near&&!ctx.me?(' Turn on your location and I can sort by distance.'):'')
+   :(`I’m not sure what you’re after, so I went by time of day (${wl}). Tell me a mood, an area or what you feel like eating.`);
   return{q,reply,places:pick.map(p=>({id:p.id,why:why(p)})),plan:[]}}
 const line=(p,ctx)=>[p.id,p.name,ctx.hoods[p.hood],p.category,'best: '+[...p.when].map(k=>W[k][0]).join('/'),p.tags.join(' '),p.description.slice(0,110)+(p.note?' NOTE: '+p.note:''),ctx.me?km(ctx.me,p).toFixed(1)+' km away':'',ctx.saved.has(p.id)?'favourite':''].filter(Boolean).join(' | ');
 const when=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Singapore',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date());
