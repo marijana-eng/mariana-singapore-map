@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bangkok · My TikTok map</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="My saved Bangkok places on one map: areas, day plans and a guide you can ask.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bangkok">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="lib/maplibre-gl.css"><link rel="stylesheet" href="app.css">
+<script>try{const t=localStorage.getItem('bkk-tema');if(t)document.documentElement.dataset.t=JSON.parse(t)}catch(e){}</script>
+</head>
+<body data-tab="explore">
+<div id="map" aria-label="Map of Bangkok"></div>
+<header id="top">
+  <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search places, food, areas" autocomplete="off" aria-label="Search places"><button id="qx" type="button" aria-label="Clear search" hidden><svg class="i"><use href="#i-x"/></svg></button></label>
+  <div class="chips" id="chips"></div>
+</header>
+<div class="ctl" id="ctl">
+  <button type="button" data-a="theme" aria-label="Dark or light mode"><svg class="i"><use href="#i-moon"/></svg></button>
+  <button type="button" data-a="tilt" aria-label="3D view" aria-pressed="false">3D</button>
+  <button type="button" data-a="gps" id="gps" aria-label="Show my location" aria-pressed="false"><svg class="i"><use href="#i-loc"/></svg></button>
+</div>
+<main class="sheet" id="sheet">
+  <button class="grab" id="grab" type="button" aria-label="Open or close the list"><i></i></button>
+  <div class="scroll" id="view" tabindex="-1"></div>
+</main>
+<form class="composer" id="composer"><input id="msg" autocomplete="off" enterkeyhint="send" aria-label="Your question" placeholder="Tell me your mood or your plans"><button aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button></form>
+<nav id="nav" aria-label="Main">
+  <strong class="brand">Bangkok</strong>
+  <a href="#explore" data-t="explore"><svg class="i"><use href="#i-map"/></svg>Explore</a>
+  <a href="#days" data-t="days"><svg class="i"><use href="#i-route"/></svg>Days</a>
+  <a href="#ask" data-t="ask"><svg class="i"><use href="#i-spark"/></svg>Ask</a>
+  <a href="#saved" data-t="saved"><svg class="i"><use href="#i-heart"/></svg>Saved</a>
+</nav>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="icons"></defs></svg>
+<script src="lib/maplibre-gl.js"></script><script src="lib/supercluster.min.js"></script><script src="guide.js"></script><script src="app.js"></script>
+</body></html>
