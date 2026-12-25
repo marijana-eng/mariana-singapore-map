@@ -1,6 +1,6 @@
 # Bangkok, my TikTok map
 
-A travel map of 125 places in and around Bangkok: 120 saved from TikTok and 5 extra tips.
+A travel map of 164 places in and around Bangkok: 160 saved from TikTok and 4 extra tips.
 
 Live: https://mariana-bangkok-map.vercel.app
 
