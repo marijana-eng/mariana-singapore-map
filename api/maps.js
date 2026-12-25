@@ -6,7 +6,11 @@ const near=(a,o)=>a>=BOX[1]&&a<=BOX[3]&&o>=BOX[0]&&o<=BOX[2];
 const dec=s=>String(s||'').replace(/&#(\d+);/g,(m,n)=>String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi,(m,n)=>String.fromCodePoint(parseInt(n,16))).replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 const un=s=>{try{return decodeURIComponent(s.replace(/\+/g,' '))}catch(e){return s}};
 const pair=s=>{const m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||s.match(/[?&](?:q|query|ll|destination|center)=(-?\d+\.\d+)(?:,|%2C)\+?(-?\d+\.\d+)/i)||s.match(/\/(?:search|place)\/(-?\d+\.\d+),(?:\+|%20)?(-?\d+\.\d+)/)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);return m&&{lat:+m[1],lng:+m[2]}};
-async function open(url,deep){
+const s2=h=>{const id=BigInt(h);if(!id)return null;let lsb=id&-id,face=Number(id>>61n);const inv=[[0,1,3,2],[0,2,3,1],[3,2,0,1],[3,1,0,2]],ori=[1,0,0,3];const P2IJ=inv;let o=face&1,i=0,j=0,lev=0;
+ for(let k=0;k<30;k++){const sh=BigInt(59-2*k);if((lsb>>sh)>=2n)break;const pos=Number((id>>sh)&3n),ij=P2IJ[o][pos];i=i*2+(ij>>1);j=j*2+(ij&1);o^=ori[pos];lev++}
+ const n=2**lev,st=x=>{const s=(x+.5)/n;return s>=.5?(4*s*s-1)/3:(1-4*(1-s)*(1-s))/3},u=st(i),v=st(j);
+ const [x,y,z]=[[1,u,v],[-u,1,v],[-u,-v,1],[-1,-v,-u],[v,-1,-u],[v,u,-1]][face];return{lat:Math.atan2(z,Math.hypot(x,y))*180/Math.PI,lng:Math.atan2(y,x)*180/Math.PI}};
+async function open(url){
   const out={name:'',address:'',type:'',lat:null,lng:null,fid:''};let u=new URL(url),r,html='';
   for(let i=0;i<7;i++){
     if(u.protocol!=='https:')u.protocol='https:';
@@ -24,8 +28,8 @@ async function open(url,deep){
     if(t&&!/^google maps/i.test(t)){const a=t.split(' · ');out.name=out.name||a[0].trim();out.address=out.address||a.slice(1).join(' ').trim()}
     if(/·/.test(d))out.type=d.split('·').pop().trim().slice(0,60);
     if(out.lat===null){const c=dec(html).match(/center=(-?\d+\.\d+)(?:%2C|,)(-?\d+\.\d+)/i);if(c&&near(+c[1],+c[2]))Object.assign(out,{lat:+c[1],lng:+c[2],rough:true})}}
-  // links that carry only a name: the place's own number leads to its exact spot
-  if(out.lat===null&&out.fid&&!deep){const x=await open('https://www.google.com/maps?cid='+BigInt(out.fid.split(':')[1]),true).catch(()=>null);if(x&&x.lat!==null){out.lat=x.lat;out.lng=x.lng;if(x.rough)out.rough=true}if(x&&!out.type)out.type=x.type}
+  // links that carry only a name: the first half of the place number is an S2 cell, which is the exact spot
+  if(out.lat===null&&out.fid){const c=s2(out.fid.split(':')[0]);if(c&&near(c.lat,c.lng))Object.assign(out,{lat:+c.lat.toFixed(7),lng:+c.lng.toFixed(7)})}
   out.name=out.name.slice(0,90);out.address=out.address.slice(0,160);return out}
 async function search(q){const get=async u=>{try{const r=await fetch(u,{headers:{'user-agent':UA,'accept-language':'en'},signal:AbortSignal.timeout(6000)});return r.ok?await r.json():null}catch(e){return null}},e=encodeURIComponent(q);
   const a=await get(`https://photon.komoot.io/api/?q=${e}&limit=5&lang=en&lat=13.74&lon=100.54&bbox=${BOX.join()}`);
