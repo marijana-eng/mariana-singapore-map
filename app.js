@@ -134,16 +134,31 @@ const loadImg=src=>new Promise((y,n)=>{const i=new Image();i.onload=()=>y(i);i.o
 const draw=(im,max,b)=>{const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,x=b?b[1]/1000*W:0,y=b?b[0]/1000*H:0,w=b?(b[3]-b[1])/1000*W:W,h=b?(b[2]-b[0])/1000*H:H,k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,x,y,w,h,0,0,c.width,c.height);return c};
 const fileImg=async f=>{const u=URL.createObjectURL(f);try{return draw(await loadImg(u),1600)}finally{URL.revokeObjectURL(u)}};
 const pack=(im,b)=>({c:draw(im,1100,b).toDataURL('image/jpeg',.82),t:draw(im,360,b).toDataURL('image/jpeg',.8)});
+const urlIn=t=>(String(t).match(/https?:\/\/[^\s"<>]+/)||[''])[0];
+const gmap=t=>{try{const u=new URL(urlIn(t));return/^(maps\.app\.goo\.gl|goo\.gl|((www|maps)\.)?google\.[a-z.]+)$/.test(u.hostname)&&(u.hostname!=='goo.gl'||/^\/maps/.test(u.pathname))&&u.pathname.length+u.search.length>2?u.href.replace(/^http:/,'https:'):''}catch(e){return''}};
+const KIND=[[/night ?club|disco/i,'Clubs'],[/\bbar\b|pub|lounge|brewery|wine|cocktail/i,'Bars & cocktails'],[/hair|beauty|nail|clinic|salon|skin|barber/i,'Hair, skin & beauty'],[/\bspa\b|massage|hotel|resort|pool|sauna|hostel|wellness/i,'Spa, pools & hotels'],[/restaurant|caf|coffee|bakery|food|dessert|noodle|tea|diner|eatery|bistro/i,'Restaurants & food'],[/store|shop|mall|market|boutique/i,'Shopping'],[/temple|museum|park|attraction|gallery|shrine|palace|landmark|garden|theater|theatre|view/i,'Sights']];
+const ask1=async p=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),14000);try{const r=await fetch('api/maps?'+p,{signal:c.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}};
+// text shared from another app: a Google Maps link becomes a finished form, any other link is kept with the place
+async function fromText(t){t=String(t).trim();const g=gmap(t),u=urlIn(t),nm=t.split(/\n/).map(x=>x.replace(/https?:\/\/\S+/g,'').trim()).filter(Boolean)[0]||'';
+  if(!g){const d=blank(u?nm.slice(0,90):nm.slice(0,90));d.link=link(u);if(!u&&!nm)return addStart();return review([d])}
+  if(ad.linking===g)return;ad={hint:'',shot:null,linking:g,gone:false};const me0=ad;
+  openAdd(`<div class="bx">${X}<h2>Opening the Google Maps link</h2><p>${esc(nm||'Getting the name and the exact spot.')}</p><div class="think" aria-label="Loading"><i></i><i></i><i></i></div></div>`);
+  const x=await ask1('u='+encodeURIComponent(g));if(me0.gone||ad!==me0)return;
+  const d=blank((x?.name||nm).slice(0,90));d.gurl=g;if(x){const k=KIND.find(k=>k[0].test(x.type||''))||KIND.find(k=>k[0].test(x.name||''));if(k)d.category=k[1];d.area=(x.address||'').split(',').map(s=>s.trim()).filter(s=>s&&!/^\d{5}|thailand|^krung thep|^bangkok/i.test(s)).slice(0,2).join(', ').slice(0,80)}
+  if(x&&x.lat!==null&&inBox(x.lat,x.lng))Object.assign(d,{lat:x.lat,lng:x.lng,st:x.rough?'guess':'ok',msg:x.rough?'From Google Maps, close to the spot. Check the pin.':'Exact spot from Google Maps.',exact:!x.rough});
+  else if(x&&x.lat!==null)d.msg='That place is outside this map, which covers Bangkok and day trips.';
+  else if(d.name)await locate(d,null);
+  if(me0.gone||ad!==me0)return;if(!d.name&&d.st==='no')d.msg='Google would not open this link. Type the name, then search for it or drag the map.';me0.linking='';review([d])}
 const goodBox=b=>Array.isArray(b)&&b.length===4&&b.every(n=>isFinite(n)&&n>=0&&n<=1000)&&b[2]-b[0]>180&&b[3]-b[1]>250?b.map(Number):null;
 
 function addStart(hint=''){ad={hint,shot:ad.shot||null,gone:false};const k=gemKey()||getKey();
-  openAdd(`<div class="bx">${X}<h2>Add a place</h2><p>Give AI a screenshot from TikTok, Instagram or Maps, or a photo of a sign or menu. It fills in the name, details and pin.</p>
+  openAdd(`<div class="bx">${X}<h2>Add a place</h2><p>Give AI a screenshot from TikTok, Instagram or Maps, or a photo of a sign or menu. It fills in the name, details and pin. A Google Maps link works too.</p>
   <button class="drop" id="drop" type="button" data-a="pickimg">${ic('pic')}<b>Add with AI</b><small>Choose or paste a picture</small></button><img class="shot" id="shotv" alt="Your picture" hidden><input id="shot" type="file" accept="image/*" hidden>
-  <label class="lab">Anything the picture doesn’t show? (optional)<input id="hint" maxlength="200" value="${esc(hint)}" placeholder="Name, area, why you saved it"></label>
+  <label class="lab">Google Maps link, or a name to help AI<input id="hint" maxlength="600" value="${esc(hint)}" autocomplete="off" placeholder="Paste a link from Google Maps"></label>
   <p class="err" id="aerr" role="alert" hidden></p>
   <div class="stk"><button class="btn p" id="read" type="button" data-a="readit" hidden>${ic('spark')}Read the picture</button><button class="btn" type="button" data-a="addmanual">${ic('edit')}Fill it in myself</button></div>
   ${k?`<p style="font-size:13px;margin-top:14px">Read by ${gemKey()?'Google Gemini with your free key':'Claude with your API key'}. <button type="button" data-a="addkey" style="text-decoration:underline">Change</button></p>`:''}</div>`);
-  $('#shot').onchange=e=>e.target.files[0]&&takeShot(e.target.files[0]);dlg.oninput=()=>{ad.hint=$('#hint')?.value.trim()||''};if(ad.shot)showShot()}
+  $('#shot').onchange=e=>e.target.files[0]&&takeShot(e.target.files[0]);dlg.oninput=()=>{ad.hint=$('#hint')?.value.trim()||'';if(gmap(ad.hint))fromText(ad.hint)};if(ad.shot)showShot()}
 const showShot=()=>{const i=$('#shotv');if(!i)return;i.src=ad.shot.toDataURL('image/jpeg',.7);i.hidden=false;$('#drop').hidden=true;$('#read').hidden=false};
 async function takeShot(f){try{ad.shot=await fileImg(f);showShot()}catch(e){return addErr('This picture could not be opened. Take a screenshot of it and try that.')}readShot()}
 const addErr=t=>{const e=$('#aerr');if(e){e.textContent=t;e.hidden=false}};
@@ -187,7 +202,7 @@ async function geo(q){const get=async u=>{const c=new AbortController(),t=setTim
   const a=await get(`https://photon.komoot.io/api/?q=${e}&limit=5&lang=en&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}&bbox=${BOX.join()}`);
   let l=(a?.features||[]).map(f=>({name:f.properties.name||f.properties.street||'',sub:[f.properties.street,f.properties.district||f.properties.locality,f.properties.city].filter((x,i,s)=>x&&s.indexOf(x)===i).join(', '),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}));
   if(!l.length){const b=await get(`https://nominatim.openstreetmap.org/search?q=${e}&format=jsonv2&limit=5&accept-language=en&bounded=1&viewbox=${BOX[0]},${BOX[3]},${BOX[2]},${BOX[1]}`);l=(b||[]).map(x=>({name:x.name||x.display_name.split(',')[0],sub:x.display_name.split(', ').slice(1,4).join(', '),lat:+x.lat,lng:+x.lon}))}
-  return l.filter(x=>x.name&&inBox(x.lat,x.lng))}
+  if(!l.length)l=await ask1('q='+e)||[];return l.filter(x=>x.name&&inBox(x.lat,x.lng))}
 const same=(a,b)=>{const w=s=>Guide.norm(s).replace(/[^\p{L}\p{N} ]/gu,' ').split(/\s+/).filter(x=>x.length>1&&!/^(the|bar|cafe|coffee|restaurant|bangkok|bkk|club|spa|hotel|and|at|of)$/.test(x)),x=w(a),y=w(b);return x.length>0&&x.filter(t=>y.includes(t)).length/x.length>=.6};
 async function locate(d,g){const near=h=>!g||Guide.km(g,h)<6;let h=null;for(const q of[d.name+' '+(d.area||'Bangkok'),d.name]){h=(await geo(q)).find(x=>same(d.name,x.name)&&near(x));if(h)break}
   if(h)return Object.assign(d,{lat:h.lat,lng:h.lng,st:'ok',msg:'Found: '+h.name+(h.sub?', '+h.sub:'')});
@@ -221,14 +236,15 @@ function place2(lat,lng,st,msg,exact){Object.assign(ad.d,{lat,lng,st,msg,exact})
 async function findPin(){const v=($('#fq').value||$('#n1').value).trim(),h=$('#hits');if(!v)return;
   const m=v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||v.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i)||v.match(/^\(?(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\)?$/);
   if(m){if(!inBox(+m[1],+m[2])){h.innerHTML='<p>That spot is too far from Bangkok for this map.</p>';return}h.innerHTML='';return place2(+m[1],+m[2],'ok','Taken from the link.',true)}
-  if(/^https?:/i.test(v)){h.innerHTML='<p>Short links hide the location. In Google Maps, copy the address or hold the pin and copy its numbers, then paste that here.</p>';return}
-  h.innerHTML='<p>Looking…</p>';const d=ad.d,l=await geo(v);if(ad.d!==d||!$('#hits'))return;ad.hits=l;h.innerHTML=l.length?l.map((x,i)=>`<button class="hit" type="button" data-a="setpin" data-i="${i}"><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></button>`).join(''):'<p>Not found. Try the street name, or drag the map to the spot.</p>'}
+  h.innerHTML='<p>Looking…</p>';const d=ad.d,gl=gmap(v);
+  if(gl){const x=await ask1('u='+encodeURIComponent(gl));if(ad.d!==d||!$('#hits'))return;if(x&&x.lat!==null&&inBox(x.lat,x.lng)){h.innerHTML='';d.gurl=gl;if(!d.name&&x.name){d.name=x.name;$('#n1').value=x.name}return place2(x.lat,x.lng,x.rough?'guess':'ok',x.rough?'From Google Maps, close to the spot. Check the pin.':'Exact spot from Google Maps.',!x.rough)}h.innerHTML='<p>That link did not open. Try the name or the street.</p>';return}
+  const l=await geo(v);if(ad.d!==d||!$('#hits'))return;ad.hits=l;h.innerHTML=l.length?l.map((x,i)=>`<button class="hit" type="button" data-a="setpin" data-i="${i}"><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></button>`).join(''):'<p>Not found. Try the street name, or drag the map to the spot.</p>'}
 function herePin(){const ok=(a,o)=>inBox(a,o)?place2(a,o,'ok','Your current location.',true):toast('You’re too far from Bangkok for this map');if(me)return ok(me.lat,me.lng);if(!navigator.geolocation)return toast('This browser has no location');const d=ad.d;toast('Finding you…');
   navigator.geolocation.getCurrentPosition(g=>ad.d===d&&$('#pst')&&ok(g.coords.latitude,g.coords.longitude),()=>toast('Allow location for this site in your browser settings'),{enableHighAccuracy:true,timeout:15000})}
 async function saveMine(){const d=ad.d,name=d.name.trim();if(!name){addErr('Add a name first.');$('#n1').focus();return}if(d.st==='no'){addErr('Put the pin on the map first: search, use your location, or drag the map.');return}
   const l=d.link.trim(),u=link(l);if(l&&!u){addErr('That link does not look right. It should start with https://');return}
   const old=d.edit&&by[d.edit],k=CAT[d.category][0],near=[...D.places].map(p=>[p.hood,Guide.km(p,d)]).sort((a,b)=>a[1]-b[1])[0],area=d.area.trim();
-  const v={id:old?old.id:'m'+Date.now()+ad.n,name,category:d.category,area:area||H[near[0]],lat:+d.lat.toFixed(6),lng:+d.lng.toFixed(6),description:d.description.trim(),note:'',google_maps_url:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([name,area,'Thailand'].filter(Boolean).join(' ')),source:'Mine',mine:1,exact:!!d.exact,img:d.img||null,tiktok:u?[{url:u,handle:(u.match(/@[\w.]+/)||[new URL(u).hostname.replace('www.','')])[0],caption:''}]:[],hood:near[0],when:d.when||WHEN[k],tags:d.tags||[],closed:false,book:'',added:old?old.added:Date.now()};
+  const v={id:old?old.id:'m'+Date.now()+ad.n,name,category:d.category,area:area||H[near[0]],lat:+d.lat.toFixed(6),lng:+d.lng.toFixed(6),description:d.description.trim(),note:'',google_maps_url:d.gurl||(old&&old.name===name&&old.google_maps_url)||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([name,area,'Thailand'].filter(Boolean).join(' ')),source:'Mine',mine:1,exact:!!d.exact,img:d.img||null,tiktok:u?[{url:u,handle:(u.match(/@[\w.]+/)||[new URL(u).hostname.replace('www.','')])[0],caption:''}]:[],hood:near[0],when:d.when||WHEN[k],tags:d.tags||[],closed:false,book:'',added:old?old.added:Date.now()};
   try{await db.put(v)}catch(e){addErr('This browser would not save it. Private mode or full storage can cause that.');return}
   navigator.storage?.persist?.().catch(()=>{});if(old)P.splice(P.indexOf(old),1);P.push(v);by[v.id]=v;prep(v);ad.done.push(v.id);nextMine()}
 function nextMine(){if(++ad.n<ad.of)return form();const l=ad.done;ad.shot=null;dlg.close();if(!l.length)return;reset();if(q){q='';$('#q').value='';$('#qx').hidden=true}go(l[l.length-1]);toast(l.length>1?l.length+' places added to your map':ad.d.edit?'Saved':'Added to your map')}
@@ -260,7 +276,8 @@ function route(first){const h=cur(),[t,id]=parse(h),from=last;if(last)pos.set(la
   else if(t==='ask'){if(!from.match(/^[tsm]\d/)){setFocus(null)}snap(chat.length?1:0)}
   else{setFocus(null);if(!first&&t!=='explore')snap(0);else if(!first&&/^(area|day|plan)/.test(from))home();if(first)snap(1)}
   if(!first)depth++}
-addEventListener('hashchange',()=>route());
+const shareIn=()=>{let t='';if(location.hash.startsWith('#add')){t=location.hash.slice(5);try{t=decodeURIComponent(t)}catch(e){}history.replaceState(null,'',location.pathname+'#explore')}else{const s=new URLSearchParams(location.search),l=['title','text','url'].map(k=>s.get(k)).filter(Boolean);if(l.length){t=[...new Set(l)].join('\n');history.replaceState(null,'',location.pathname+'#explore')}else return null}return t};
+addEventListener('hashchange',()=>{const t=shareIn();route();if(t!=null)t?fromText(t):addStart()});
 const go=h=>{if(cur()===h)route();else location.hash=h};
 const back=()=>{if(depth>0&&history.length>1){depth-=2;history.back()}else go(tab)};
 
@@ -396,7 +413,7 @@ $('#q').oninput=e=>{q=e.target.value;$('#qx').hidden=!q;clearTimeout(route.q);ro
 $('#q').onfocus=()=>{if(!wide.matches)snap(1)};$('#q').onkeydown=e=>e.key==='Enter'&&e.target.blur();$('#qx').onclick=()=>{q='';$('#q').value='';$('#qx').hidden=true;filt();home()};
 new MutationObserver(restyle).observe(root,{attributes:true,attributeFilter:['data-theme']});
 if(IN_CLAUDE)addEventListener('claude:export',e=>e.detail.setRows('#view',P.map(p=>({Name:p.name,Category:p.category,Area:H[p.hood],Description:p.description,Note:p.note||'',Map:p.google_maps_url,TikTok:p.tiktok.map(t=>t.url).join(' '),Saved:saved.has(p.id)?'yes':'',Been:been.has(p.id)?'yes':''}))));
-chips();measure();route(true);if(parse(cur())[0]==='explore'&&map)map.fitBounds(core,{padding:{top:wide.matches?30:100,bottom:wide.matches?30:innerHeight*.5,left:16,right:16},duration:0});pins();
+const sharedIn=shareIn();chips();measure();route(true);if(sharedIn!=null)sharedIn?fromText(sharedIn):addStart();if(parse(cur())[0]==='explore'&&map)map.fitBounds(core,{padding:{top:wide.matches?30:100,bottom:wide.matches?30:innerHeight*.5,left:16,right:16},duration:0});pins();
 // Netlify's free plan puts its badge in the bottom right corner: on phones the tab bar moves up so it stays tappable
 const badge=()=>{if(IN_CLAUDE)return;const e=!wide.matches&&document.elementFromPoint(innerWidth-70,innerHeight-34),b=e&&e!==root&&e!==document.body&&!e.closest('#map,#top,#ctl,#sheet,#composer,#nav,#dlg,#toast')?'54px':'0px';if(b!==(root.style.getPropertyValue('--bd')||'0px')&&!dlg.open){root.style.setProperty('--bd',b);measure();snap(at)}};
 [600,1500,3000,6000,12000].forEach(t=>setTimeout(badge,t));addEventListener('resize',badge);

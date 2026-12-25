@@ -11,6 +11,7 @@ Live: https://mariana-bangkok-map.vercel.app
 - Eight ready-made day routes, plus your own days that you can share as a link
 - Ask: a built-in guide, no AI account needed. Visitors can also continue in their own Claude or ChatGPT, or use their own Claude API key, which stays in their browser
 - Add a place (+ next to search): from a screenshot with AI, or by hand. AI needs a free Google Gemini key, which stays in the browser. The pin comes from OpenStreetMap search (Photon, Nominatim), the AI's guess, a Google Maps link, your location, or dragging the map
+- Share into the map: paste a Google Maps link, open `/#add=<link>` (iPhone Shortcut), or use the Android share menu once installed
 - Reserve: prepares the date, time, people and message. The place confirms the booking
 
 ## Run it
@@ -33,6 +34,7 @@ Then open http://localhost:8000.
 | `app.css` | Styles |
 | `basemap.json` | Simple map shown until the detailed one loads |
 | `sw.js` | Offline cache |
+| `api/maps.js` | Vercel function: opens a shared Google Maps link, and searches OpenStreetMap when the browser cannot |
 | `covers/`, `thumb/`, `pin/` | Each place's photo in three sizes, named by place id |
 | `lib/` | MapLibre GL JS, Supercluster and the Onest font |
 
