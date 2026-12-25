@@ -61,7 +61,7 @@ area(id){const l=vis().filter(p=>p.hood===id).sort(ord),d=D.days.find(d=>d.hoods
 place(id){const p=by[id],s=saved.has(id),b=been.has(id),near=P.filter(x=>x!==p&&!x.closed&&(tips||!x.sug)).map(x=>[x,Guide.km(p,x)]).filter(x=>x[1]<3).sort((a,b)=>a[1]-b[1]).slice(0,8);
   return`<article style="--c:${p.k[1]}"><div class="hero ${p.f?'':'noimg'}" ${p.f?'':'style="aspect-ratio:2.4"'}>${p.f?`<img id="hero" src="${tu(p)}" data-full="${cu(p)}" alt="${esc(p.name)}"><button class="zoom" type="button" data-a="photo" data-id="${id}" aria-label="Open photo"></button>`:ic(p.k[0])}<button class="rnd back" type="button" data-a="back" aria-label="Back">${ic('back')}</button><div class="rt"><button class="rnd" type="button" data-a="been" data-id="${id}" aria-pressed="${b}" aria-label="Been here">${ic('check')}</button><button class="rnd" type="button" data-a="fav" data-id="${id}" aria-pressed="${s}" aria-label="Save">${ic('heart')}</button></div></div>
   <div class="pd in"><span class="cat"><i class="dot"></i>${esc(p.category)}</span><h1>${esc(p.name)}</h1><p style="color:var(--mut)">${esc(p.area)}${me?' · '+dist(me,p)+' from you':''}</p>
-  ${p.note?`<div class="note">${esc(p.note)}</div>`:''}<p class="txt">${esc(p.description)}</p>
+  ${p.note?`<div class="note">${esc(p.note)}</div>`:''}<p class="txt">${esc(p.description)}</p>${p.img?.by?`<p style="font-size:12px;color:var(--mut);margin-top:8px">Photo: ${esc(p.img.by)}</p>`:''}
   <div class="facts">${p.sug?'<span>Extra tip, not from TikTok</span>':p.mine?'<span>Added by me</span>':''}${[...p.when].map(k=>`<span>${SL[k]}</span>`).join('')}</div></div>
   <div class="btns"><a class="btn ${p.book?'':'p'}" href="${gdir(p)}" ${ext}>${ic('loc')}Directions</a>${p.book?`<button class="btn p" type="button" data-a="book" data-id="${id}">${ic(p.book==='tickets'?'ticket':'cal')}${p.book==='tickets'?'Tickets':'Reserve'}</button>`:''}${p.closed?'':`<button class="btn" type="button" data-a="add" data-id="${id}" ${p.book?'style="grid-column:1/-1"':''}>${ic('plus')}Add to a day</button>`}</div>
   ${p.branches?`<h2 class="sub">${p.branches.length>1?'Branches':'Where'}</h2>${p.branches.map(x=>`<a class="li" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+' '+x.address+' Bangkok')}" ${ext}><span><b>${esc(x.label)}</b><small>${esc(x.address)}</small></span>${ic('go')}</a>`).join('')}`:''}
@@ -136,19 +136,31 @@ const fileImg=async f=>{const u=URL.createObjectURL(f);try{return draw(await loa
 const pack=(im,b)=>({c:draw(im,1100,b).toDataURL('image/jpeg',.82),t:draw(im,360,b).toDataURL('image/jpeg',.8)});
 const urlIn=t=>(String(t).match(/https?:\/\/[^\s"<>]+/)||[''])[0];
 const gmap=t=>{try{const u=new URL(urlIn(t));return/^(maps\.app\.goo\.gl|goo\.gl|((www|maps)\.)?google\.[a-z.]+)$/.test(u.hostname)&&(u.hostname!=='goo.gl'||/^\/maps/.test(u.pathname))&&u.pathname.length+u.search.length>2?u.href.replace(/^http:/,'https:'):''}catch(e){return''}};
-const KIND=[[/night ?club|disco/i,'Clubs'],[/\bbar\b|pub|lounge|brewery|wine|cocktail/i,'Bars & cocktails'],[/hair|beauty|nail|clinic|salon|skin|barber/i,'Hair, skin & beauty'],[/\bspa\b|massage|hotel|resort|pool|sauna|hostel|wellness/i,'Spa, pools & hotels'],[/restaurant|caf|coffee|bakery|food|dessert|noodle|tea|diner|eatery|bistro/i,'Restaurants & food'],[/store|shop|mall|market|boutique/i,'Shopping'],[/temple|museum|park|attraction|gallery|shrine|palace|landmark|garden|theater|theatre|view/i,'Sights']];
-const ask1=async p=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),14000);try{const r=await fetch('api/maps?'+p,{signal:c.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}};
+const KIND=[[/night ?club|disco/i,'Clubs'],[/\bbar\b|pub|lounge|brewery|wine|cocktail/i,'Bars & cocktails'],[/hair|beauty|nail|clinic|salon|skin|barber/i,'Hair, skin & beauty'],[/\bspa\b|massage|hotel|resort|pool|sauna|hostel|wellness/i,'Spa, pools & hotels'],[/restaurant|caf[eé]|coffee|bakery|food|dessert|noodle|tea|diner|eatery|bistro/i,'Restaurants & food'],[/store|shop|mall|market|boutique/i,'Shopping'],[/temple|museum|park|attraction|gallery|shrine|palace|landmark|garden|theater|theatre|view/i,'Sights']];
+// the type named first in the text wins, so "a rooftop bar in a shopping mall" is a bar
+const kindOf=t=>{let b=null;for(const [x,k] of KIND){const m=String(t||'').match(new RegExp('\\b(?:'+x.source.replace(/\\b/g,'')+')(?:s|es)?(?![a-zé])','i'));if(m&&(!b||m.index<b[0]))b=[m.index,k]}return b&&b[1]};
+const ask1=async(p,ms=14000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch('api/maps?'+p,{signal:c.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}};
 // text shared from another app: a Google Maps link becomes a finished form, any other link is kept with the place
 async function fromText(t){t=String(t).trim();const g=gmap(t),u=urlIn(t),nm=t.split(/\n/).map(x=>x.replace(/https?:\/\/\S+/g,'').trim()).filter(Boolean)[0]||'';
   if(!g){const d=blank(u?nm.slice(0,90):nm.slice(0,90));d.link=link(u);if(!u&&!nm)return addStart();return review([d])}
   if(ad.linking===g)return;ad={hint:'',shot:null,linking:g,gone:false};const me0=ad;
-  openAdd(`<div class="bx">${X}<h2>Opening the Google Maps link</h2><p>${esc(nm||'Getting the name and the exact spot.')}</p><div class="think" aria-label="Loading"><i></i><i></i><i></i></div></div>`);
+  openAdd(`<div class="bx">${X}<h2>Opening the pin</h2><p>${esc(nm||'Getting the name and the exact spot.')}</p><div class="think" aria-label="Loading"><i></i><i></i><i></i></div></div>`);
   const x=await ask1('u='+encodeURIComponent(g));if(me0.gone||ad!==me0)return;
-  const d=blank((x?.name||nm).slice(0,90));d.gurl=g;if(x){const k=KIND.find(k=>k[0].test(x.type||''))||KIND.find(k=>k[0].test(x.name||''));if(k)d.category=k[1];d.area=(x.address||'').split(',').map(s=>s.trim()).filter(s=>s&&!/^\d{5}|thailand|^krung thep|^bangkok/i.test(s)).slice(0,2).join(', ').slice(0,80)}
+  const d=blank((x?.name||nm).slice(0,90));d.gurl=g;if(x){const k=kindOf(x.type)||kindOf(x.name);if(k)d.category=k;d.area=(x.address||'').split(',').map(s=>s.trim()).filter(s=>s&&!/^\d{5}|thailand|^krung thep|^bangkok/i.test(s)).slice(0,2).join(', ').slice(0,80)}
   if(x&&x.lat!==null&&inBox(x.lat,x.lng))Object.assign(d,{lat:x.lat,lng:x.lng,st:x.rough?'guess':'ok',msg:x.rough?'From Google Maps, close to the spot. Check the pin.':'Exact spot from Google Maps.',exact:!x.rough});
   else if(x&&x.lat!==null)d.msg='That place is outside this map, which covers Bangkok and day trips.';
   else if(d.name)await locate(d,null);
-  if(me0.gone||ad!==me0)return;if(!d.name&&d.st==='no')d.msg='Google would not open this link. Type the name, then search for it or drag the map.';me0.linking='';review([d])}
+  if(me0.gone||ad!==me0)return;if(!d.name&&d.st==='no')d.msg='Google would not open this link. Type the name, then search for it or drag the map.';me0.linking='';review([d]);if(d.name)enrich()}
+// photo, type and a short text from the web; anything already typed or chosen stays
+async function enrich(){const d=ad.d,n=($('#n1')?.value||'').trim();if(!n){addErr('Write the name first, then I can look for a photo.');return}if(d.looking)return;d.looking=true;pics();
+  const t0=[$('#n2').value,$('#n4').value],x=await ask1('about='+encodeURIComponent(n)+'&area='+encodeURIComponent(d.area.trim()),40000);d.looking=false;
+  const on=ad.d===d&&!ad.gone&&$('#pks');if(!x||(!x.photos.length&&!x.text)){if(on){pics();$('#pks').innerHTML='<p>Nothing found online. Add a photo yourself, or save without one.</p>'}return}
+  const l=[];for(const p of x.photos)try{const im=await loadImg(p.src);if(im.naturalWidth>=240&&im.naturalHeight>=240)l.push({...pack(im),by:p.by})}catch(e){}
+  d.pics=l;if(!d.img&&l.length)d.img=l[0];if(ad.d!==d||ad.gone||!$('#pks'))return;
+  if(x.text&&!t0[1].trim()&&!$('#n4').value.trim()){d.description=x.text;$('#n4').value=x.text;const k=kindOf(x.text.split(n).join(''));if(k&&$('#n2').value===t0[0]&&!d.edit){d.category=k;$('#n2').value=k}}
+  photo2()}
+const pics=()=>{const d=ad.d,e=$('#pks');if(!e)return;$('#fph').disabled=!!d.looking;$('#fph').textContent=d.looking?'Looking…':'Find photo';$('#im').classList.toggle('busy',!!d.looking&&!d.img);
+  e.innerHTML=d.looking?'<p>Looking for photos and details online…</p>':(d.pics||[]).length>1?d.pics.map((p,i)=>`<button type="button" data-a="pickpic" data-i="${i}" aria-pressed="${d.img===p}" aria-label="Photo ${i+1}, from ${esc(p.by||'the web')}" style="background-image:url(${p.t})"></button>`).join(''):''};
 const goodBox=b=>Array.isArray(b)&&b.length===4&&b.every(n=>isFinite(n)&&n>=0&&n<=1000)&&b[2]-b[0]>180&&b[3]-b[1]>250?b.map(Number):null;
 
 function addStart(hint=''){ad={hint,shot:ad.shot||null,gone:false};const k=gemKey()||getKey();
@@ -212,7 +224,7 @@ async function locate(d,g){const near=h=>!g||Guide.km(g,h)<6;let h=null;for(cons
 function review(q){ad.q=q;ad.n=0;ad.of=q.length;ad.done=[];form()}
 function form(){const d=ad.d=ad.q[ad.n],dup=!d.edit&&P.find(p=>p.nm===Guide.norm(d.name)),c=map?map.getCenter():{lat:13.737,lng:100.54};if(!isFinite(d.lat)){d.lat=c.lat;d.lng=c.lng}ad.hits=[];ad.gone=false;
   openAdd(`<div class="bx">${X}<h2>${d.edit?'Edit place':ad.of>1?`Place ${ad.n+1} of ${ad.of}`:'Check and save'}</h2>${dup?`<p class="err">${esc(dup.name)} is already on your map. <a href="#${dup.id}" data-a="close">Open it</a></p>`:''}
-  <div class="pk"><div class="im" id="im"></div><div><button class="btn s" type="button" data-a="chphoto" id="cph"></button><button class="btn s" type="button" data-a="rmphoto" id="rph">Remove</button><input id="ph2" type="file" accept="image/*" hidden></div></div>
+  <div class="pk"><div class="im" id="im"></div><div><button class="btn s" type="button" data-a="chphoto" id="cph"></button><button class="btn s" type="button" data-a="enrich" id="fph">Find photo</button><button class="btn s" type="button" data-a="rmphoto" id="rph">Remove</button><input id="ph2" type="file" accept="image/*" hidden></div></div><div class="pks" id="pks" aria-live="polite"></div>
   <label class="lab">Name<input id="n1" maxlength="90" value="${esc(d.name)}" autocomplete="off"></label>
   <label class="lab">Type<select id="n2">${Object.keys(CAT).map(k=>`<option ${k===d.category?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
   <div class="lab">Where</div><div class="pmap" id="pmap"><div></div></div><p class="pst" id="pst"></p>
@@ -222,7 +234,7 @@ function form(){const d=ad.d=ad.q[ad.n],dup=!d.edit&&P.find(p=>p.nm===Guide.norm
   <label class="lab">Notes<textarea id="n4" maxlength="400" placeholder="What is it, why do you want to go">${esc(d.description)}</textarea></label>
   <label class="lab">TikTok or other link (optional)<input id="n5" type="url" inputmode="url" maxlength="500" value="${esc(d.link)}" placeholder="https://"></label>
   <p class="err" id="aerr" role="alert" hidden></p>
-  <div class="btns" style="padding:0;margin-bottom:0"><button class="btn p" type="button" data-a="savemine" ${ad.of>1?'':'style="grid-column:1/-1"'}>${d.edit?'Save changes':'Add to my map'}</button>${ad.of>1?'<button class="btn" type="button" data-a="skipmine">Skip</button>':''}</div></div>`);
+  <div class="btns stick"><button class="btn p" type="button" data-a="savemine" ${ad.of>1?'':'style="grid-column:1/-1"'}>${d.edit?'Save changes':'Add to my map'}</button>${ad.of>1?'<button class="btn" type="button" data-a="skipmine">Skip</button>':''}</div></div>`);
   dlg.oninput=()=>{d.name=$('#n1').value;d.category=$('#n2').value;d.area=$('#n3').value;d.description=$('#n4').value;d.link=$('#n5').value};
   $('#ph2').onchange=async e=>{const f=e.target.files[0];if(f)try{d.img=pack(await fileImg(f));photo2()}catch(x){addErr('This picture could not be opened.')}};
   $('#fq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();findPin()}};photo2();
@@ -231,7 +243,7 @@ function form(){const d=ad.d=ad.q[ad.n],dup=!d.edit&&P.find(p=>p.nm===Guide.norm
     pm.on('moveend',e=>{if(!pm)return;const c=pm.getCenter();if(e.originalEvent){Object.assign(d,{lat:c.lat,lng:c.lng,st:'ok',msg:'Pin set by you.',exact:true});status2()}})}catch(e){$('#pmap').hidden=true}
   status2()}
 const status2=()=>{const e=$('#pst');if(e){e.textContent=ad.d.msg;e.dataset.s=ad.d.st}};
-const photo2=()=>{const i=ad.d.img,e=$('#im');e.style.backgroundImage=i?`url(${i.t})`:'';e.innerHTML=i?'':ic('pic');$('#cph').textContent=i?'Change photo':'Add photo';$('#rph').hidden=!i};
+const photo2=()=>{const i=ad.d.img,e=$('#im');e.style.backgroundImage=i?`url(${i.t})`:'';e.innerHTML=i?'':ic('pic');$('#cph').textContent=i?'My photo':'Add photo';$('#rph').hidden=!i;pics()};
 function place2(lat,lng,st,msg,exact){Object.assign(ad.d,{lat,lng,st,msg,exact});status2();pm&&pm.easeTo({center:[lng,lat],zoom:Math.max(16,pm.getZoom()),duration:calm.matches?0:500})}
 async function findPin(){const v=($('#fq').value||$('#n1').value).trim(),h=$('#hits');if(!v)return;
   const m=v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||v.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i)||v.match(/^\(?(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\)?$/);
@@ -401,7 +413,7 @@ const A={
  seteng(e){const v=e.dataset.v;if(v==='key'&&!getKey()){$('#kf').hidden=false;$$('.opt').forEach(o=>o.setAttribute('aria-pressed',o===e));$('#apikey').focus();return}engine=v;dlg.close();paint()},
  delkey(){ls.set('bkk-ai-key','');engine=sampler?'claude':'guide';dlg.close();paint();toast('Key removed')},copymsg(){copy($('#bm').value)},
  addnew(e){addStart(e.dataset.q||'')},addmanual(){review([blank(ad.hint)])},addkey(){keyForm()},addback(){addStart(ad.hint)},pickimg(){$('#shot').click()},readit(){readShot()},rmkey(){ls.set('bkk-gem-key','');keyForm();toast('Key removed')},
- findpin(){findPin()},setpin(e){const x=ad.hits[+e.dataset.i];ad.hits=[];$('#hits').innerHTML='';place2(x.lat,x.lng,'ok','Found: '+x.name+(x.sub?', '+x.sub:''),false)},herepin(){herePin()},chphoto(){$('#ph2').click()},rmphoto(){ad.d.img=null;photo2()},savemine(){saveMine()},skipmine(){nextMine()},
+ findpin(){findPin()},setpin(e){const x=ad.hits[+e.dataset.i];ad.hits=[];$('#hits').innerHTML='';place2(x.lat,x.lng,'ok','Found: '+x.name+(x.sub?', '+x.sub:''),false)},herepin(){herePin()},chphoto(){$('#ph2').click()},rmphoto(){ad.d.img=null;photo2()},enrich(){enrich()},pickpic(e){ad.d.img=ad.d.pics[+e.dataset.i];photo2()},savemine(){saveMine()},skipmine(){nextMine()},
  editmine(e){const p=by[e.dataset.id];review([{...p,edit:p.id,st:'ok',msg:'Current spot. Drag the map to move it.',link:p.tiktok[0]?.url||''}])},delmine(e){if(!e.dataset.sure){e.dataset.sure=1;e.lastChild.textContent='Tap again to delete';return}delMine(e.dataset.id)},backup(){backup()},restore(){$('#bk').click()}};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a){A[a.dataset.a](a,e);return}
   const n=e.target.closest('#nav a');if(n&&cur()===n.dataset.t){$('#view').scrollTo({top:0,behavior:'smooth'});if(at)snap(0)}
