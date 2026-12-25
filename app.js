@@ -157,7 +157,10 @@ const STALE=/\d{1,2}[:.]\d\d|\b\d{1,2} ?[ap]\.?m\b|baht|฿|THB|rating|review|so
 const brief=a=>{const l=String(a||'').replace(/\s+/g,' ').split(/(?<=[a-z\d)]{2}[.!])\s+(?=[A-Z])/);let t='';for(const [i,x] of l.slice(0,5).entries()){if(STALE.test(x)){if(!i&&/no (specific )?information|not (provide|find|mention)|unable|could not/i.test(x))break;continue}if((t+' '+x).length>300)break;t=(t+' '+x).trim()}return t};
 const rate=(x,i)=>10-i-(x.description?0:2)-(/\b(wom[ae]n|m[ae]n|girl|boy|person|smil\w+|selfie|logo|menu|map|poster|screenshot|flyer|collage)\b/i.test(x.description||'')?5:0);
 async function lookup(name,area){const j=await web(name,area),urls=(j?.images||[]).map(x=>typeof x==='string'?{url:x}:x).filter(x=>x?.url).map((x,i)=>[rate(x,i),x.url]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);let photos=[];try{const r=await fetch('api/maps',{method:'POST',signal:c.signal,headers:{'content-type':'application/json'},body:JSON.stringify({name,area,urls})});if(r.ok)photos=(await r.json()).photos||[]}catch(e){}finally{clearTimeout(t)}return{text:brief(j?.answer),photos}}
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);let photos=[];try{const r=await fetch('api/maps',{method:'POST',signal:c.signal,headers:{'content-type':'application/json'},body:JSON.stringify({name,area,urls})});if(r.ok)photos=(await r.json()).photos||[]}catch(e){}finally{clearTimeout(t)}let text=brief(j?.answer);if(!text&&gemKey())text=await gemText(name,area);return{text,photos}}
+// spare for the text: her own free Gemini key, if there is one
+async function gemText(name,area){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',{method:'POST',signal:c.signal,headers:{'content-type':'application/json','x-goog-api-key':gemKey()},body:JSON.stringify({contents:[{role:'user',parts:[{text:`In one or two plain sentences, what is ${JSON.stringify(name)}${area?', '+JSON.stringify(area):''} in Bangkok, Thailand? Start with the name and say what type of place it is. No opening hours, prices or ratings. If you do not know this exact place for certain, answer only: unknown`}]}]})});
+  const j=r.ok?await r.json():null,x=(j?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();return/^\W*unknown/i.test(x)?'':brief(x)}catch(e){return''}finally{clearTimeout(t)}}
 // photo, type and a short text from the web; anything already typed or chosen stays
 async function enrich(){const d=ad.d,n=($('#n1')?.value||'').trim();if(!n){addErr('Write the name first, then I can look for a photo.');return}if(d.looking)return;d.looking=true;pics();
   const t0=[$('#n2').value,$('#n4').value],x=await lookup(n,d.area.trim());d.looking=false;
@@ -165,9 +168,9 @@ async function enrich(){const d=ad.d,n=($('#n1')?.value||'').trim();if(!n){addEr
   const l=[];for(const p of x.photos)try{const im=await loadImg(p.src);if(im.naturalWidth>=240&&im.naturalHeight>=240)l.push({...pack(im),by:p.by})}catch(e){}
   d.pics=l;if(!d.img&&l.length)d.img=l[0];if(ad.d!==d||ad.gone||!$('#pks'))return;
   if(x.text&&!t0[1].trim()&&!$('#n4').value.trim()){d.description=x.text;$('#n4').value=x.text;const k=kindOf(x.text.split(n).join(''));if(k&&$('#n2').value===t0[0]&&!d.edit){d.category=k;$('#n2').value=k}}
-  photo2()}
+  d.bare=!x.text&&!d.edit&&!$('#n4').value.trim();photo2()}
 const pics=()=>{const d=ad.d,e=$('#pks');if(!e)return;$('#fph').disabled=!!d.looking;$('#fph').textContent=d.looking?'Looking…':'Find photo';$('#im').classList.toggle('busy',!!d.looking&&!d.img);
-  e.innerHTML=d.looking?'<p>Looking for photos and details online…</p>':(d.pics||[]).length>1?d.pics.map((p,i)=>`<button type="button" data-a="pickpic" data-i="${i}" aria-pressed="${d.img===p}" aria-label="Photo ${i+1}, from ${esc(p.by||'the web')}" style="background-image:url(${p.t})"></button>`).join(''):''};
+  e.innerHTML=d.looking?'<p>Looking for photos and details online…</p>':(d.pics||[]).length>1?d.pics.map((p,i)=>`<button type="button" data-a="pickpic" data-i="${i}" aria-pressed="${d.img===p}" aria-label="Photo ${i+1}, from ${esc(p.by||'the web')}" style="background-image:url(${p.t})"></button>`).join(''):'';const w=$('#bare');if(w)w.hidden=d.looking||!d.bare};
 const goodBox=b=>Array.isArray(b)&&b.length===4&&b.every(n=>isFinite(n)&&n>=0&&n<=1000)&&b[2]-b[0]>180&&b[3]-b[1]>250?b.map(Number):null;
 
 function addStart(hint=''){ad={hint,shot:ad.shot||null,gone:false};const k=gemKey()||getKey();
@@ -231,7 +234,7 @@ async function locate(d,g){const near=h=>!g||Guide.km(g,h)<6;let h=null;for(cons
 function review(q){ad.q=q;ad.n=0;ad.of=q.length;ad.done=[];form()}
 function form(){const d=ad.d=ad.q[ad.n],dup=!d.edit&&P.find(p=>p.nm===Guide.norm(d.name)),c=map?map.getCenter():{lat:13.737,lng:100.54};if(!isFinite(d.lat)){d.lat=c.lat;d.lng=c.lng}ad.hits=[];ad.gone=false;
   openAdd(`<div class="bx">${X}<h2>${d.edit?'Edit place':ad.of>1?`Place ${ad.n+1} of ${ad.of}`:'Check and save'}</h2>${dup?`<p class="err">${esc(dup.name)} is already on your map. <a href="#${dup.id}" data-a="close">Open it</a></p>`:''}
-  <div class="pk"><div class="im" id="im"></div><div><button class="btn s" type="button" data-a="chphoto" id="cph"></button><button class="btn s" type="button" data-a="enrich" id="fph">Find photo</button><button class="btn s" type="button" data-a="rmphoto" id="rph">Remove</button><input id="ph2" type="file" accept="image/*" hidden></div></div><div class="pks" id="pks" aria-live="polite"></div>
+  <div class="pk"><div class="im" id="im"></div><div><button class="btn s" type="button" data-a="chphoto" id="cph"></button><button class="btn s" type="button" data-a="enrich" id="fph">Find photo</button><button class="btn s" type="button" data-a="rmphoto" id="rph">Remove</button><input id="ph2" type="file" accept="image/*" hidden></div></div><div class="pks" id="pks" aria-live="polite"></div><p class="pst" id="bare" hidden>No description found this time. Check the type below.</p>
   <label class="lab">Name<input id="n1" maxlength="90" value="${esc(d.name)}" autocomplete="off"></label>
   <label class="lab">Type<select id="n2">${Object.keys(CAT).map(k=>`<option ${k===d.category?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
   <div class="lab">Where</div><div class="pmap" id="pmap"><div></div></div><p class="pst" id="pst"></p>
