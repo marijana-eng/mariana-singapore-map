@@ -14,7 +14,7 @@
 <body data-tab="explore">
 <div id="map" aria-label="Map of Bangkok"></div>
 <header id="top">
-  <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search places, food, areas" autocomplete="off" aria-label="Search places"><button id="qx" type="button" aria-label="Clear search" hidden><svg class="i"><use href="#i-x"/></svg></button></label>
+  <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search places, food, areas" autocomplete="off" aria-label="Search places"><button id="qx" type="button" aria-label="Clear search" hidden><svg class="i"><use href="#i-x"/></svg></button><button id="plus" type="button" data-a="addnew" aria-label="Add a place"><svg class="i"><use href="#i-plus"/></svg></button></label>
   <div class="chips" id="chips"></div>
 </header>
 <div class="ctl" id="ctl">
@@ -34,7 +34,7 @@
   <a href="#ask" data-t="ask"><svg class="i"><use href="#i-spark"/></svg>Ask</a>
   <a href="#saved" data-t="saved"><svg class="i"><use href="#i-heart"/></svg>Saved</a>
 </nav>
-<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<dialog id="dlg"></dialog><input id="bk" type="file" accept="application/json,.json" hidden><div id="toast" role="status"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="icons"></defs></svg>
 <script src="lib/maplibre-gl.js"></script><script src="lib/supercluster.min.js"></script><script src="guide.js"></script><script src="app.js"></script>
 </body></html>
