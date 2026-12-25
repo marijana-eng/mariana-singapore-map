@@ -2,16 +2,17 @@
 const OK=h=>/^(maps\.app\.goo\.gl|goo\.gl|(www\.|maps\.)?google\.(com|co\.th|com\.sg|rs))$/.test(h);
 const UA='Mozilla/5.0 (compatible; mariana-bangkok-map/1.0; +https://mariana-bangkok-map.vercel.app)';
 const BOX=[97.7,11.3,103.5,15.7];
+const near=(a,o)=>a>=BOX[1]&&a<=BOX[3]&&o>=BOX[0]&&o<=BOX[2];
 const dec=s=>String(s||'').replace(/&#(\d+);/g,(m,n)=>String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi,(m,n)=>String.fromCodePoint(parseInt(n,16))).replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 const un=s=>{try{return decodeURIComponent(s.replace(/\+/g,' '))}catch(e){return s}};
 const pair=s=>{const m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||s.match(/[?&](?:q|query|ll|destination|center)=(-?\d+\.\d+)(?:,|%2C)\+?(-?\d+\.\d+)/i)||s.match(/\/(?:search|place)\/(-?\d+\.\d+),(?:\+|%20)?(-?\d+\.\d+)/)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);return m&&{lat:+m[1],lng:+m[2]}};
-async function open(url){
-  const out={name:'',address:'',type:'',lat:null,lng:null};let u=new URL(url),r,html='';
+async function open(url,deep){
+  const out={name:'',address:'',type:'',lat:null,lng:null,fid:''};let u=new URL(url),r,html='';
   for(let i=0;i<7;i++){
     if(u.protocol!=='https:')u.protocol='https:';
     if(u.hostname==='consent.google.com'&&u.searchParams.get('continue')){u=new URL(u.searchParams.get('continue'));continue}
     if(!OK(u.hostname))break;
-    const s=u.href,p=pair(s);if(p&&out.lat===null)Object.assign(out,p);
+    const s=u.href,p=pair(s),f=decodeURIComponent(s.replace(/%(?![\da-f]{2})/gi,'%25')).match(/(0x[\da-f]+:0x[\da-f]+)/i);if(f)out.fid=f[1];if(p&&out.lat===null)Object.assign(out,p);
     const n=s.match(/\/maps\/place\/([^/@?]+)/),q=u.searchParams.get('q')||u.searchParams.get('query');
     if(n&&!/^-?\d/.test(n[1]))out.name=out.name||un(n[1]);
     if(q&&!/^-?\d+\.\d+,/.test(q)){const a=q.split(',');out.name=out.name||a[0].trim();out.address=out.address||a.slice(1).join(',').trim()}
@@ -22,7 +23,9 @@ async function open(url){
     const t=meta('og:title')||meta('name'),d=meta('og:description')||meta('description');
     if(t&&!/^google maps/i.test(t)){const a=t.split(' · ');out.name=out.name||a[0].trim();out.address=out.address||a.slice(1).join(' ').trim()}
     if(/·/.test(d))out.type=d.split('·').pop().trim().slice(0,60);
-    if(out.lat===null){const c=dec(html).match(/center=(-?\d+\.\d+)(?:%2C|,)(-?\d+\.\d+)/i);if(c)Object.assign(out,{lat:+c[1],lng:+c[2],rough:true})}}
+    if(out.lat===null){const c=dec(html).match(/center=(-?\d+\.\d+)(?:%2C|,)(-?\d+\.\d+)/i);if(c&&near(+c[1],+c[2]))Object.assign(out,{lat:+c[1],lng:+c[2],rough:true})}}
+  // links that carry only a name: the place's own number leads to its exact spot
+  if(out.lat===null&&out.fid&&!deep){const x=await open('https://www.google.com/maps?cid='+BigInt(out.fid.split(':')[1]),true).catch(()=>null);if(x&&x.lat!==null){out.lat=x.lat;out.lng=x.lng;if(x.rough)out.rough=true}if(x&&!out.type)out.type=x.type}
   out.name=out.name.slice(0,90);out.address=out.address.slice(0,160);return out}
 async function search(q){const get=async u=>{try{const r=await fetch(u,{headers:{'user-agent':UA,'accept-language':'en'},signal:AbortSignal.timeout(6000)});return r.ok?await r.json():null}catch(e){return null}},e=encodeURIComponent(q);
   const a=await get(`https://photon.komoot.io/api/?q=${e}&limit=5&lang=en&lat=13.74&lon=100.54&bbox=${BOX.join()}`);
