@@ -34,7 +34,7 @@ Then open http://localhost:8000.
 | `app.css` | Styles |
 | `basemap.json` | Simple map shown until the detailed one loads |
 | `sw.js` | Offline cache |
-| `api/maps.js` | Vercel function: opens a shared Google Maps link, finds photos and a short text about a place (Tavily keyless search, Bing thumbnail as a spare), and searches OpenStreetMap when the browser cannot |
+| `api/maps.js` | Vercel function: opens a shared Google Maps link, fetches photos of a place (found with Tavily's keyless search from the browser, Bing thumbnails as a spare), and searches OpenStreetMap when the browser cannot |
 | `covers/`, `thumb/`, `pin/` | Each place's photo in three sizes, named by place id |
 | `lib/` | MapLibre GL JS, Supercluster and the Onest font |
 

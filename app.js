@@ -139,7 +139,7 @@ const gmap=t=>{try{const u=new URL(urlIn(t));return/^(maps\.app\.goo\.gl|goo\.gl
 const KIND=[[/night ?club|disco/i,'Clubs'],[/\bbar\b|pub|lounge|brewery|wine|cocktail/i,'Bars & cocktails'],[/hair|beauty|nail|clinic|salon|skin|barber/i,'Hair, skin & beauty'],[/\bspa\b|massage|hotel|resort|pool|sauna|hostel|wellness/i,'Spa, pools & hotels'],[/restaurant|caf[eé]|coffee|bakery|food|dessert|noodle|tea|diner|eatery|bistro/i,'Restaurants & food'],[/store|shop|mall|market|boutique/i,'Shopping'],[/temple|museum|park|attraction|gallery|shrine|palace|landmark|garden|theater|theatre|view/i,'Sights']];
 // the type named first in the text wins, so "a rooftop bar in a shopping mall" is a bar
 const kindOf=t=>{let b=null;for(const [x,k] of KIND){const m=String(t||'').match(new RegExp('\\b(?:'+x.source.replace(/\\b/g,'')+')(?:s|es)?(?![a-zé])','i'));if(m&&(!b||m.index<b[0]))b=[m.index,k]}return b&&b[1]};
-const ask1=async(p,ms=14000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch('api/maps?'+p,{signal:c.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}};
+const ask1=async p=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),14000);try{const r=await fetch('api/maps?'+p,{signal:c.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}};
 // text shared from another app: a Google Maps link becomes a finished form, any other link is kept with the place
 async function fromText(t){t=String(t).trim();const g=gmap(t),u=urlIn(t),nm=t.split(/\n/).map(x=>x.replace(/https?:\/\/\S+/g,'').trim()).filter(Boolean)[0]||'';
   if(!g){const d=blank(u?nm.slice(0,90):nm.slice(0,90));d.link=link(u);if(!u&&!nm)return addStart();return review([d])}
@@ -151,9 +151,16 @@ async function fromText(t){t=String(t).trim();const g=gmap(t),u=urlIn(t),nm=t.sp
   else if(x&&x.lat!==null)d.msg='That place is outside this map, which covers Bangkok and day trips.';
   else if(d.name)await locate(d,null);
   if(me0.gone||ad!==me0)return;if(!d.name&&d.st==='no')d.msg='Google would not open this link. Type the name, then search for it or drag the map.';me0.linking='';review([d]);if(d.name)enrich()}
+// Tavily's free keyless search, asked from this device; it allows a handful of questions at a time
+const web=async(name,area)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000),q=[name,area,/bangkok/i.test(name+area)?'':'Bangkok','Thailand'].filter(Boolean).join(' ');try{const r=await fetch('https://api.tavily.com/search',{method:'POST',signal:c.signal,headers:{'content-type':'application/json','x-tavily-access-mode':'keyless'},body:JSON.stringify({query:q,max_results:5,include_images:true,include_image_descriptions:true,include_answer:'basic'})});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}};
+const STALE=/\d{1,2}[:.]\d\d|\b\d{1,2} ?[ap]\.?m\b|baht|฿|THB|rating|review|sources?\b|recommended to call|reservation|opening hours|no (specific )?information|not (provide|find|mention|available|specif)|unable to|could not/i;
+const brief=a=>{const l=String(a||'').replace(/\s+/g,' ').split(/(?<=[a-z\d)]{2}[.!])\s+(?=[A-Z])/);let t='';for(const [i,x] of l.slice(0,5).entries()){if(STALE.test(x)){if(!i&&/no (specific )?information|not (provide|find|mention)|unable|could not/i.test(x))break;continue}if((t+' '+x).length>300)break;t=(t+' '+x).trim()}return t};
+const rate=(x,i)=>10-i-(x.description?0:2)-(/\b(wom[ae]n|m[ae]n|girl|boy|person|smil\w+|selfie|logo|menu|map|poster|screenshot|flyer|collage)\b/i.test(x.description||'')?5:0);
+async function lookup(name,area){const j=await web(name,area),urls=(j?.images||[]).map(x=>typeof x==='string'?{url:x}:x).filter(x=>x?.url).map((x,i)=>[rate(x,i),x.url]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);let photos=[];try{const r=await fetch('api/maps',{method:'POST',signal:c.signal,headers:{'content-type':'application/json'},body:JSON.stringify({name,area,urls})});if(r.ok)photos=(await r.json()).photos||[]}catch(e){}finally{clearTimeout(t)}return{text:brief(j?.answer),photos}}
 // photo, type and a short text from the web; anything already typed or chosen stays
 async function enrich(){const d=ad.d,n=($('#n1')?.value||'').trim();if(!n){addErr('Write the name first, then I can look for a photo.');return}if(d.looking)return;d.looking=true;pics();
-  const t0=[$('#n2').value,$('#n4').value],x=await ask1('about='+encodeURIComponent(n)+'&area='+encodeURIComponent(d.area.trim()),40000);d.looking=false;
+  const t0=[$('#n2').value,$('#n4').value],x=await lookup(n,d.area.trim());d.looking=false;
   const on=ad.d===d&&!ad.gone&&$('#pks');if(!x||(!x.photos.length&&!x.text)){if(on){pics();$('#pks').innerHTML='<p>Nothing found online. Add a photo yourself, or save without one.</p>'}return}
   const l=[];for(const p of x.photos)try{const im=await loadImg(p.src);if(im.naturalWidth>=240&&im.naturalHeight>=240)l.push({...pack(im),by:p.by})}catch(e){}
   d.pics=l;if(!d.img&&l.length)d.img=l[0];if(ad.d!==d||ad.gone||!$('#pks'))return;
